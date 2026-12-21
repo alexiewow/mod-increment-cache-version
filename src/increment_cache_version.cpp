@@ -13,8 +13,12 @@ class mod_increment_cache_version_world : public WorldScript
 public:
     mod_increment_cache_version_world() : WorldScript("mod_increment_cache_version_world") { }
 
-    void OnBeforeConfigLoad(bool /*reload*/) override
+    void OnBeforeConfigLoad(bool reload) override
     {
+        // Only increment the cache version during server startup.
+        if (reload)
+            return;
+
         if(!sConfigMgr->GetOption<bool>("IncrementCacheVersion.Enable", true))
             return;
 
@@ -27,12 +31,14 @@ public:
                 return;
             }
         }
+
         // Increment cache version, assume this data exists
         QueryResult result = WorldDatabase.Query("SELECT cache_id FROM version");
         uint32 cacheId = result->Fetch()[0].Get<uint32>() + 1;
         WorldDatabase.Execute("UPDATE version SET cache_id = '{}'", cacheId);
         LOG_INFO("module.IncrementCacheVersion", "module.IncrementCacheVersion::OnBeforeConfigLoad: Cache version incremented to: {}", cacheId);
     }
+
 };
 
 void AddSC_increment_cache_version_script()
